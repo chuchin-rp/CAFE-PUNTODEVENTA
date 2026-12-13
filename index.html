@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Café  — Punto de Venta</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Barra Superior -->
+  <header class="topbar no-print">
+    <div class="brand">
+      <span class="brand-logo">☕</span>
+      <div>
+        <h1>Café </h1>
+        <p id="currentDate">Cargando fecha...</p>
+      </div>
+    </div>
+
+    <nav class="tabs">
+      <button class="tab-btn active" data-view="pos">VENTA</button>
+      <button class="tab-btn" data-view="corte">CORTE</button>
+      <button class="tab-btn" data-view="crud">PRODUCTOS</button>
+    </nav>
+  </header>
+
+  <!-- VISTA 1: PUNTO DE VENTA (POS) -->
+  <main id="view-pos" class="view active no-print">
+    <section class="catalog-panel">
+      <div class="catalog-header">
+        <input
+          type="text"
+          id="searchInput"
+          placeholder="Buscar bebida, panadería o comida..."
+          autocomplete="off"
+        />
+        <div class="category-filters" id="categoryFilters">
+          <button class="cat-btn active" data-cat="Todos">Todos</button>
+          <button class="cat-btn" data-cat="Cafés Calientes">Cafés</button>
+          <button class="cat-btn" data-cat="Bebidas Frías">Frías</button>
+          <button class="cat-btn" data-cat="Tés e Infusiones">Tés</button>
+          <button class="cat-btn" data-cat="Repostería">Repostería</button>
+          <button class="cat-btn" data-cat="Comida">Comida</button>
+        </div>
+      </div>
+
+      <div id="productGrid" class="product-grid"></div>
+    </section>
+
+    <aside class="order-panel">
+      <div class="order-header">
+        <h2>Comanda Actual</h2>
+        <button id="clearCartBtn" class="btn-text-danger" title="Vaciar orden">Limpiar</button>
+      </div>
+
+      <div class="order-meta">
+        <input
+          type="text"
+          id="customerInput"
+          placeholder="Nombre del cliente o mesa"
+        />
+      </div>
+
+      <div id="cartItems" class="cart-items"></div>
+
+      <div class="order-footer">
+        <div class="summary-row total-row">
+          <span>Total a Pagar</span>
+          <span id="orderTotal">$0.00</span>
+        </div>
+        <button id="checkoutBtn" class="btn-primary btn-block" disabled>
+          Cobrar y Generar Ticket
+        </button>
+      </div>
+    </aside>
+  </main>
+
+  <!-- VISTA 2: CORTE DEL DÍA -->
+  <main id="view-corte" class="view no-print">
+    <div class="section-header">
+      <div>
+        <h2>Corte de Caja y Desglose por Ticket</h2>
+        <p class="subtitle">Revisa cada ticket con sus artículos, cantidades y la suma total del día.</p>
+      </div>
+      <div class="header-actions">
+        <!-- <button id="printCorteBtn" class="btn-secondary">🖨️ Imprimir</button> -->
+        <button id="closeDayBtn" class="btn-danger">🔒 Cerrar Caja</button>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card highlight">
+        <span class="kpi-label">Suma Total del Día</span>
+        <strong class="kpi-value" id="kpiTotalSales">$0.00</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Tickets Emitidos</span>
+        <strong class="kpi-value" id="kpiOrderCount">0</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Artículos Vendidos</span>
+        <strong class="kpi-value" id="kpiItemsCount">0</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Efectivo en Caja</span>
+        <strong class="kpi-value" id="kpiCash">$0.00</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Tarjeta / Transferencia</span>
+        <strong class="kpi-value" id="kpiDigital">$0.00</strong>
+      </div>
+    </div>
+
+    <div class="corte-grid">
+      <div class="card">
+        <h3>Desglose por Ticket</h3>
+        <div id="ticketBreakdownList" class="ticket-breakdown-list"></div>
+        <div class="breakdown-grand-total">
+          <span>SUMA TOTAL DE TODOS LOS TICKETS</span>
+          <strong id="breakdownGrandTotal">$0.00</strong>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Resumen de Productos Vendidos Hoy</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th>Categoría</th>
+                <th class="text-right">Cant.</th>
+                <th class="text-right">Subtotal</th>
+              </tr>
+            </thead>
+            <tbody id="soldProductsBody"></tbody>
+            <tfoot>
+              <tr class="table-total-row">
+                <td colspan="2"><strong>SUMA TOTAL</strong></td>
+                <td class="text-right"><strong id="soldTotalQty">0</strong></td>
+                <td class="text-right"><strong id="soldTotalAmount">$0.00</strong></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- VISTA 3: CRUD DE PRODUCTOS -->
+  <main id="view-crud" class="view no-print">
+    <div class="crud-layout">
+      <div class="card sticky-card">
+        <h2 id="formTitle">Agregar Nuevo Producto</h2>
+        <form id="productForm" class="crud-form">
+          <input type="hidden" id="prodId" />
+
+          <div class="form-group">
+            <label for="prodName">Nombre del Producto *</label>
+            <input type="text" id="prodName" required placeholder="Ej. Latte Vainilla" />
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="prodCategory">Categoría *</label>
+              <select id="prodCategory" required>
+                <option value="Cafés Calientes">Cafés</option>
+                <option value="Bebidas Frías">Frías</option>
+                <option value="Tés e Infusiones">Tés</option>
+                <option value="Repostería">Repostería</option>
+                <option value="Comida">Comida</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="prodPrice">Precio ($) *</label>
+              <input type="number" id="prodPrice" step="0.50" min="1" required placeholder="55.00" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Ícono</label>
+            <div class="icon-picker" id="iconPicker">
+              <button type="button" class="icon-opt active" data-icon="☕">☕</button>
+              <button type="button" class="icon-opt" data-icon="🧊">🧊</button>
+              <button type="button" class="icon-opt" data-icon="🍵">🍵</button>
+              <button type="button" class="icon-opt" data-icon="🥐">🥐</button>
+              <button type="button" class="icon-opt" data-icon="🧁">🧁</button>
+              <button type="button" class="icon-opt" data-icon="🍰">🍰</button>
+              <button type="button" class="icon-opt" data-icon="🥪">🥪</button>
+              <button type="button" class="icon-opt" data-icon="🍪">🍪</button>
+              <button type="button" class="icon-opt" data-icon="🥤">🥤</button>
+              <button type="button" class="icon-opt" data-icon="🍫">🍫</button>
+              <button type="button" class="icon-opt" data-icon="🍽️">🍽️</button>
+              <button type="button" class="icon-opt" data-icon="🥯">🥯</button>
+            </div>
+            <input type="hidden" id="prodIcon" value="☕" />
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn-primary btn-block" id="saveProdBtn">Guardar Producto</button>
+            <button type="button" class="btn-secondary hidden" id="cancelEditBtn">Cancelar</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="crud-list-header">
+          <div>
+            <h2>Catálogo de Productos</h2>
+            <p class="subtitle">Haz clic en un precio para cambiarlo directo o usa el formulario para editar.</p>
+          </div>
+          <div class="crud-tools">
+            <input type="text" id="crudSearchInput" placeholder="Buscar producto..." />
+            <button type="button" id="exportMenuBtn" class="btn-secondary">💾 Guardar Respaldo</button>
+            <button type="button" id="importMenuBtn" class="btn-secondary">📂 Cargar Respaldo</button>
+            <input type="file" id="importMenuFile" accept=".json,application/json" class="hidden" />
+          </div>
+        </div>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Ícono</th>
+                <th>Nombre</th>
+                <th>Categoría</th>
+                <th class="text-right">Precio</th>
+                <th class="text-center">Estado</th>
+                <th class="text-center">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="crudTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- MODAL DE COBRO -->
+  <div id="paymentModal" class="modal hidden no-print">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Procesar Pago</h3>
+        <button class="close-modal" data-close="paymentModal">×</button>
+      </div>
+
+      <div class="payment-total-box">
+        <span>Total a cobrar</span>
+        <strong id="modalTotalAmount">$0.00</strong>
+      </div>
+
+      <div class="form-group">
+        <label>Método de pago</label>
+        <div class="payment-methods">
+          <button type="button" class="pay-method-btn active" data-method="Efectivo">Efectivo</button>
+          <button type="button" class="pay-method-btn" data-method="Tarjeta">Tarjeta</button>
+          <button type="button" class="pay-method-btn" data-method="Transferencia">Transferencia</button>
+        </div>
+      </div>
+
+      <button id="confirmSaleBtn" class="btn-primary btn-block">Confirmar Venta</button>
+    </div>
+  </div>
+
+  <!-- MODAL DE TICKET TÉRMICO -->
+  <div id="ticketModal" class="modal hidden">
+    <div class="modal-content ticket-modal-size">
+      <div class="modal-header no-print">
+        <h3>Ticket de Venta</h3>
+        <button class="close-modal" data-close="ticketModal">×</button>
+      </div>
+
+      <div id="printableArea" class="thermal-ticket"></div>
+
+      <div class="ticket-actions no-print">
+        <!-- <button id="printTicketBtn" class="btn-primary">🖨️ Imprimir Ticket</button> -->
+        <button class="btn-secondary" data-close="ticketModal">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notificaciones flotantes -->
+  <div id="toastContainer" class="toast-container no-print"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+  <script src="index.js"></script>
+</body>
+</html>
